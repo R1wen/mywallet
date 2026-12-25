@@ -10,8 +10,9 @@ Le déploiement est automatique : à chaque push sur `main`, la CI tourne ; si e
    - `DATABASE_URL` = chaîne Neon
    - `BETTER_AUTH_SECRET` = `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
    - `BETTER_AUTH_URL` = URL de production (actuellement `https://mywallet-priv.vercel.app`, domaine ajouté dans Vercel > Settings > Domains)
-   - `CRON_SECRET` = 32 caractères aléatoires : Vercel Cron l'envoie à `/api/cron/purge-accounts` (purge quotidienne des comptes supprimés, `vercel.json`)
-   - Ne pas cocher « Sensitive » : le build se fait dans la CI après `vercel pull`, qui ne récupère pas les valeurs sensibles (elles arriveraient vides et le build échouerait). Les variables restent chiffrées.
+   - `CRON_SECRET` = 32 caractères aléatoires : Vercel Cron l'envoie à `/api/cron/purge-accounts` (purge quotidienne des comptes supprimés) et `/api/cron/daily-digest` (résumé du matin), voir `vercel.json`
+   - Notifications push (facultatif, ADR-048) : `pnpm dlx web-push generate-vapid-keys` donne `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` ; `VAPID_SUBJECT` = URL de production. Les trois ensemble, sinon les notifications restent désactivées. Ne jamais changer la paire de clés : tous les appareils devraient se réabonner.
+   - Type « Secret » (sensitive) : possible pour les variables lues seulement à l'exécution (`CRON_SECRET`, `VAPID_PRIVATE_KEY`). `vercel pull` les écrit `"[SENSITIVE]"` ; le CD retire ces lignes avant le build, les fonctions reçoivent la vraie valeur. `DATABASE_URL`, `BETTER_AUTH_SECRET` et `BETTER_AUTH_URL` doivent rester en « Config » : le build en a besoin.
 4. Jeton Vercel : Account Settings > Tokens. Identifiants : `pnpm dlx vercel link` puis lire `.vercel/project.json` (`orgId`, `projectId`).
 5. Secrets GitHub (Settings > Secrets and variables > Actions), dans l'environnement `production` :
    - `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`
