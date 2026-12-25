@@ -130,6 +130,19 @@ export async function subscribe(
   });
 }
 
+/** True when this browser's endpoint is one of this user's devices (not another account's). */
+export async function isMyDevice(
+  userId: string,
+  endpoint: string,
+  db: Db = defaultDb,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: pushSubscriptions.id })
+    .from(pushSubscriptions)
+    .where(and(eq(pushSubscriptions.userId, userId), eq(pushSubscriptions.endpoint, endpoint)));
+  return Boolean(row);
+}
+
 /** Removes a device of this user, by id (settings list) or by endpoint (this browser). */
 export async function removeDevice(
   userId: string,
@@ -344,25 +357,34 @@ export async function runDailyDigest(
       .onConflictDoNothing()
       .returning({ userId: digestLog.userId });
     if (!claimed.length) continue;
-    // Occurrences are generated lazily: make sure tomorrow's exist even if the app was closed.
-    await generateOccurrences(userId, tomorrow, db);
-    const [prefs, labels, pending] = await Promise.all([
-      getNotificationPrefs(userId, db),
-      tomorrowLabels(userId, tomorrow, db),
-      pendingCount(userId, today, db),
-    ]);
-    const digest = buildDigest({ tomorrow: labels, pendingCount: pending, prefs });
-    if (!digest) continue;
-    total.users += 1;
-    const report = await sendToUser(
-      userId,
-      { ...digest, url: "/recurrent", tag: "digest" },
-      db,
-      send,
-    );
-    total.sent += report.sent;
-    total.removed += report.removed;
-    total.failed += report.failed;
+    // One user's failure must not stop the others; their claim is released (manual rerun).
+    try {
+      // Occurrences are generated lazily: make sure tomorrow's exist even if the app was closed.
+      await generateOccurrences(userId, tomorrow, db);
+      const [prefs, labels, pending] = await Promise.all([
+        getNotificationPrefs(userId, db),
+        tomorrowLabels(userId, tomorrow, db),
+        pendingCount(userId, today, db),
+      ]);
+      const digest = buildDigest({ tomorrow: labels, pendingCount: pending, prefs });
+      if (!digest) continue;
+      total.users += 1;
+      const report = await sendToUser(
+        userId,
+        { ...digest, url: "/recurrent", tag: "digest" },
+        db,
+        send,
+      );
+      total.sent += report.sent;
+      total.removed += report.removed;
+      total.failed += report.failed;
+    } catch {
+      total.failed += 1;
+      await db
+        .delete(digestLog)
+        .where(and(eq(digestLog.userId, userId), eq(digestLog.day, today)))
+        .catch(() => undefined);
+    }
   }
   return total;
 }

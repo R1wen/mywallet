@@ -11,6 +11,7 @@ import { accountDeletions, digestLog, pushSubscriptions } from "@/lib/db/schema"
 import { listAccountsWithBalance } from "@/lib/server/accounts";
 import {
   getNotificationPrefs,
+  isMyDevice,
   listDevices,
   MAX_DEVICES,
   pendingCount,
@@ -78,6 +79,8 @@ describe("devices and preferences", () => {
     await subscribe(B, s, "Mozilla/5.0 (Windows NT 10.0)");
     expect(await listDevices(A)).toEqual([]);
     expect((await listDevices(B)).map((d) => d.device)).toEqual(["Windows"]);
+    expect(await isMyDevice(A, s.endpoint)).toBe(false);
+    expect(await isMyDevice(B, s.endpoint)).toBe(true);
     await removeDevice(B, { endpoint: s.endpoint });
   });
 

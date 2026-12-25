@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth/session";
 import { toParisDateString } from "@/lib/domain/dates";
 import { budgetAlerts } from "@/lib/server/budgets";
 import { pendingCount } from "@/lib/server/notifications";
+import { generateOccurrences } from "@/lib/server/recurring";
 
 /**
  * La coquille est statique (prérendue). La session est lue sous <Suspense> :
@@ -75,7 +76,10 @@ async function BudgetAlertBadge() {
 /** Icon badge: occurrences still to validate (ADR-048). */
 async function PendingBadge() {
   const user = await requireUser();
-  return <AppBadge count={await pendingCount(user.id, toParisDateString(new Date()))} />;
+  const today = toParisDateString(new Date());
+  // Same count as the morning digest: occurrences are generated lazily, create the due ones.
+  await generateOccurrences(user.id, today);
+  return <AppBadge count={await pendingCount(user.id, today)} />;
 }
 
 function ContentSkeleton() {

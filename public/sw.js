@@ -58,11 +58,18 @@ self.addEventListener("notificationclick", (event) => {
   let url = new URL(event.notification.data?.url ?? "/", self.location.origin);
   if (url.origin !== self.location.origin) url = new URL("/", self.location.origin);
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      const open = list.find((c) => new URL(c.url).origin === url.origin);
-      if (open) return open.focus().then((c) => c.navigate(url.href));
-      return self.clients.openWindow(url.href);
-    }),
+    // Seul un onglet contrôlé par ce service worker peut être redirigé ; sinon, nouvelle fenêtre.
+    self.clients
+      .matchAll({ type: "window" })
+      .then((list) => {
+        const open = list.find((c) => new URL(c.url).origin === url.origin);
+        if (!open) return self.clients.openWindow(url.href);
+        return open
+          .focus()
+          .then((c) => (c ?? open).navigate(url.href))
+          .then((c) => c ?? self.clients.openWindow(url.href));
+      })
+      .catch(() => self.clients.openWindow(url.href)),
   );
 });
 

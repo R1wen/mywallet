@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/session";
 import {
+  isMyDevice,
   pushPublicKey,
   removeDevice,
   sendTestNotification,
@@ -28,6 +29,14 @@ export async function subscribeAction(input: unknown): Promise<Result<{ id: stri
   const result = await subscribe(user.id, parsed.data, userAgent);
   if (result.ok) refresh();
   return result;
+}
+
+/** Whether this browser receives the signed-in user's notifications (and not a previous account's). */
+export async function deviceStatusAction(input: unknown): Promise<Result<{ mine: boolean }>> {
+  const user = await requireUser();
+  const parsed = z.object({ endpoint: z.string().max(1024) }).safeParse(input);
+  if (!parsed.success) return fail("Données invalides.");
+  return ok({ mine: await isMyDevice(user.id, parsed.data.endpoint) });
 }
 
 /** This browser stops receiving notifications (its endpoint is removed). */

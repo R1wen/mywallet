@@ -5,9 +5,11 @@ import { NotificationsSettings } from "./notifications-settings";
 
 const subscribeAction = vi.fn();
 const setNotificationPrefsAction = vi.fn();
+const deviceStatusAction = vi.fn();
 vi.mock("@/lib/actions/notifications", () => ({
   subscribeAction: (...a: unknown[]) => subscribeAction(...a),
   unsubscribeAction: vi.fn(),
+  deviceStatusAction: (...a: unknown[]) => deviceStatusAction(...a),
   removeDeviceAction: vi.fn(),
   sendTestNotificationAction: vi.fn(),
   setNotificationPrefsAction: (...a: unknown[]) => setNotificationPrefsAction(...a),
@@ -22,12 +24,12 @@ function setUserAgent(ua: string) {
   Object.defineProperty(window.navigator, "userAgent", { value: ua, configurable: true });
 }
 
-/** Push-capable browser with the given permission and no subscription yet. */
-function mockPush(permission: NotificationPermission) {
+/** Push-capable browser with the given permission, optionally already subscribed. */
+function mockPush(permission: NotificationPermission, existing: unknown = null) {
   const subscription = { endpoint: "https://web.push.apple.com/x", toJSON: () => ({ ok: 1 }) };
   const reg = {
     pushManager: {
-      getSubscription: vi.fn().mockResolvedValue(null),
+      getSubscription: vi.fn().mockResolvedValue(existing),
       subscribe: vi.fn().mockResolvedValue(subscription),
     },
   };
@@ -52,6 +54,7 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
   subscribeAction.mockReset();
   setNotificationPrefsAction.mockReset().mockResolvedValue({ ok: true, data: undefined });
+  deviceStatusAction.mockReset();
 });
 
 afterEach(() => {
@@ -91,11 +94,26 @@ describe("NotificationsSettings", () => {
     expect(await screen.findByText("Activées sur cet appareil.")).toBeInTheDocument();
   });
 
-  it("saves the digest content preferences", async () => {
+  it("does not show a previous account's subscription as enabled", async () => {
+    mockPush("granted", { endpoint: "https://web.push.apple.com/old" });
+    deviceStatusAction.mockResolvedValue({ ok: true, data: { mine: false } });
+    render(<NotificationsSettings publicKey={KEY} prefs={prefs} devices={[]} />);
+    expect(
+      await screen.findByRole("button", { name: "Activer sur cet appareil" }),
+    ).toBeInTheDocument();
+    expect(deviceStatusAction).toHaveBeenCalledWith({ endpoint: "https://web.push.apple.com/old" });
+  });
+
+  it("saves the digest content preferences, two quick toggles both kept", async () => {
     mockPush("granted");
     render(<NotificationsSettings publicKey={KEY} prefs={prefs} devices={[]} />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("checkbox", { name: "Échéances à valider" }));
     expect(setNotificationPrefsAction).toHaveBeenCalledWith({ upcoming: true, pending: false });
+    await user.click(screen.getByRole("checkbox", { name: "Échéances du lendemain" }));
+    expect(setNotificationPrefsAction).toHaveBeenLastCalledWith({
+      upcoming: false,
+      pending: false,
+    });
   });
 });

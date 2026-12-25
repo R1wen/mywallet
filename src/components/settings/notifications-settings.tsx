@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import {
+  deviceStatusAction,
   removeDeviceAction,
   sendTestNotificationAction,
   setNotificationPrefsAction,
@@ -36,6 +37,15 @@ function isStandalone() {
   );
 }
 
+/** Same VAPID key as the subscription's? A key rotation needs a new subscription. */
+function sameKey(sub: PushSubscription, publicKey: string): boolean {
+  const current = sub.options.applicationServerKey;
+  if (!current) return false;
+  const a = new Uint8Array(current);
+  const b = keyToBytes(publicKey);
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
 function keyToBytes(base64url: string): Uint8Array<ArrayBuffer> {
   const base64 = (base64url + "=".repeat((4 - (base64url.length % 4)) % 4))
     .replace(/-/g, "+")
@@ -56,7 +66,7 @@ async function registration(): Promise<ServiceWorkerRegistration> {
 /** Settings > Notifications (ADR-048): morning digest at 7 h, labels only, per device. */
 export function NotificationsSettings({
   publicKey,
-  prefs,
+  prefs: savedPrefs,
   devices,
 }: {
   publicKey: string | null;
@@ -66,6 +76,8 @@ export function NotificationsSettings({
   const [support, setSupport] = useState<Support>({ state: "checking" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Local copy: two quick toggles must not undo each other while the page refreshes.
+  const [prefs, setPrefs] = useState<Prefs>(savedPrefs);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,7 +88,11 @@ export function NotificationsSettings({
       if (Notification.permission === "denied") return { state: "denied" };
       const reg = await navigator.serviceWorker.getRegistration("/");
       const current = await reg?.pushManager.getSubscription();
-      return { state: "ready", endpoint: current?.endpoint ?? null };
+      if (!current) return { state: "ready", endpoint: null };
+      // A subscription left by another account (expired session on a shared browser) is not
+      // "on" for this user: enabling moves it to this account.
+      const status = await deviceStatusAction({ endpoint: current.endpoint });
+      return { state: "ready", endpoint: status.ok && status.data.mine ? current.endpoint : null };
     }
     void check().then((s) => {
       if (!cancelled) setSupport(s);
@@ -99,12 +115,15 @@ export function NotificationsSettings({
       }
       const reg = await registration();
       await navigator.serviceWorker.ready;
-      const sub =
-        (await reg.pushManager.getSubscription()) ??
-        (await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: keyToBytes(publicKey),
-        }));
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && !sameKey(sub, publicKey)) {
+        await sub.unsubscribe();
+        sub = null;
+      }
+      sub ??= await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: keyToBytes(publicKey),
+      });
       const r = await subscribeAction(sub.toJSON());
       if (!r.ok) {
         setError(r.error);
@@ -147,10 +166,15 @@ export function NotificationsSettings({
     else toast(`Notification envoyée à ${r.data.sent} appareil${r.data.sent > 1 ? "s" : ""}.`);
   }
 
-  async function savePrefs(next: Prefs) {
+  async function savePrefs(patch: Partial<Prefs>) {
     setError(null);
+    const next = { ...prefs, ...patch };
+    setPrefs(next);
     const r = await setNotificationPrefsAction(next);
-    if (!r.ok) setError(r.error);
+    if (!r.ok) {
+      setPrefs(prefs);
+      setError(r.error);
+    }
   }
 
   async function remove(id: string) {
@@ -223,12 +247,12 @@ export function NotificationsSettings({
             <PrefToggle
               label="Échéances du lendemain"
               checked={prefs.upcoming}
-              onChange={(upcoming) => savePrefs({ ...prefs, upcoming })}
+              onChange={(upcoming) => savePrefs({ upcoming })}
             />
             <PrefToggle
               label="Échéances à valider"
               checked={prefs.pending}
-              onChange={(pending) => savePrefs({ ...prefs, pending })}
+              onChange={(pending) => savePrefs({ pending })}
             />
           </fieldset>
         )}
