@@ -13,7 +13,9 @@ import {
   goals,
   importSettings,
   merchants,
+  notificationPrefs,
   people,
+  pushSubscriptions,
   receipts,
   recurringOccurrences,
   recurringRules,
@@ -53,6 +55,9 @@ export const EXPORT_TABLES = {
   preglages_import: { table: bankImportPresets },
   reglages_import: { table: importSettings },
   abonnements_ignores: { table: subscriptionDismissals },
+  preferences_notifications: { table: notificationPrefs },
+  // Endpoint and keys are a capability to notify this browser: never exported.
+  appareils_notifications: { table: pushSubscriptions, omit: ["endpoint", "p256dh", "auth"] },
 } satisfies Record<string, Exportable>;
 export type ExportTableName = keyof typeof EXPORT_TABLES;
 

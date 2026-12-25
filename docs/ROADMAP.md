@@ -2,17 +2,19 @@
 
 Légende : `[ ]` à faire · `[~]` en cours · `[x]` terminé (PR fusionnée, CI verte)
 
-| Sprint | Thème                                                                        | Branche               | État         |
-| ------ | ---------------------------------------------------------------------------- | --------------------- | ------------ |
-| 0      | Fondations                                                                   | `sprint/0-fondations` | [x]          |
-| 1      | Cœur : comptes, catégories, transactions, magasins et logos, tableau de bord | `sprint/1-coeur`      | [x]          |
-| 2      | Récurrent : règles, occurrences, calendrier, reste à vivre                   | `sprint/2-recurrent`  | [x]          |
-| 3      | Import intelligent : OCR gratuit, revue, CSV bancaire, rapprochement         | `sprint/3-import`     | [x]          |
-| 4      | Partage de coûts et créances                                                 | `sprint/4-partage`    | [x]          |
-| 5      | Budgets et objectifs                                                         | `sprint/5-budgets`    | [x]          |
-| 6      | Analyses                                                                     | `sprint/6-analyses`   | [x]          |
-| 7      | Foyers (optionnel, reporté par l'utilisateur)                                | `sprint/7-foyers`     | [ ] reporté  |
-| 8      | Finitions et mise en production                                              | `sprint/8-finitions`  | [~] en cours |
+| Sprint | Thème                                                                        | Branche                  | État         |
+| ------ | ---------------------------------------------------------------------------- | ------------------------ | ------------ |
+| 0      | Fondations                                                                   | `sprint/0-fondations`    | [x]          |
+| 1      | Cœur : comptes, catégories, transactions, magasins et logos, tableau de bord | `sprint/1-coeur`         | [x]          |
+| 2      | Récurrent : règles, occurrences, calendrier, reste à vivre                   | `sprint/2-recurrent`     | [x]          |
+| 3      | Import intelligent : OCR gratuit, revue, CSV bancaire, rapprochement         | `sprint/3-import`        | [x]          |
+| 4      | Partage de coûts et créances                                                 | `sprint/4-partage`       | [x]          |
+| 5      | Budgets et objectifs                                                         | `sprint/5-budgets`       | [x]          |
+| 6      | Analyses                                                                     | `sprint/6-analyses`      | [x]          |
+| 7      | Foyers (optionnel, reporté par l'utilisateur)                                | `sprint/7-foyers`        | [ ] reporté  |
+| 8      | Finitions et mise en production                                              | `sprint/8-finitions`     | [x]          |
+| 9      | Notifications push (résumé du matin)                                         | `sprint/9-notifications` | [~] en cours |
+| 10     | Panneau d'administration, inscriptions sur approbation                       | `sprint/10-admin`        | [ ]          |
 
 ## Sprint 0 : Fondations
 
@@ -122,10 +124,28 @@ Légende : `[ ]` à faire · `[~]` en cours · `[x]` terminé (PR fusionnée, CI
 - [x] PR #9, CI verte (alerte CodeQL des tests e2e corrigée)
 - [x] Vérifier : récapitulatif, STOP
 
+## Sprint 9 : Notifications push
+
+- [x] Décisions validées : résumé du matin à 7 h (Paris) des échéances du lendemain et des échéances à valider, montants jamais affichés, pastille sur l'icône (ADR-048)
+- [x] Domaine (TDD) : texte du résumé, heure de Paris (été/hiver), services d'envoi autorisés, nom d'appareil
+- [x] Schéma : migration 0008 (appareils abonnés, préférences, journal d'envoi) ; isolation A/B testée
+- [x] Serveur : abonnement, envoi Web Push (VAPID), cron quotidien (5 h et 6 h UTC), nettoyage des appareils retirés, limites (10 appareils, 5 échecs, test toutes les 30 s)
+- [x] UI : Réglages > Notifications, service worker (notification, clic, pastille), désabonnement à la déconnexion
+- [x] CD : les variables « Secret » ne cassent plus le build (`[SENSITIVE]` retiré après `vercel pull`)
+- [x] Tests : 768 unitaires, 168 intégration, 38 e2e ; captures (`docs/screens/sprint-9/`), `ui-reviewer`, `security-reviewer` (désabonnement à la déconnexion, limites d'appareils et d'envois), `/code-review` (6 corrections : cron qui continue après un échec, navigateur d'un ancien compte, clic sur un onglet non contrôlé, préférences rapides, rotation de clé, pastille après génération)
+- [ ] PR, CI verte (au « go push » de l'utilisateur)
+- [ ] Vérifier : récapitulatif, STOP
+
+## Sprint 10 : Administration (demandé au Sprint 9)
+
+- [ ] Le compte personnel de l'utilisateur devient administrateur (désigné par configuration, jamais par une adresse écrite dans le dépôt)
+- [ ] Panneau d'administration : gestion de la plateforme et des comptes
+- [ ] Inscriptions sur approbation : un nouveau compte reste inactif tant que l'administrateur ne l'a pas approuvé
+
 ### Reporté
 
 - Sprint 7 Foyers (comptes partagés entre utilisateurs) : à la demande de l'utilisateur.
-- Réception de reçus par e-mail (Cloudflare Email Routing, domaine nécessaire), notifications push.
+- Réception de reçus par e-mail (Cloudflare Email Routing, domaine nécessaire).
 - Benchmark OCR sur les vrais tickets : à lancer par l'utilisateur (`docs/INSTALL.md`).
 
 ### Reporté (décidé au Sprint 0)

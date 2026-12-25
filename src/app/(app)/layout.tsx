@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { AppBadge } from "@/components/shell/app-badge";
 import { AppShell } from "@/components/shell/app-shell";
 import { MobileUserMenu } from "@/components/shell/mobile-user-menu";
 import { UserMenu } from "@/components/shell/user-menu";
@@ -6,6 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth/session";
 import { toParisDateString } from "@/lib/domain/dates";
 import { budgetAlerts } from "@/lib/server/budgets";
+import { pendingCount } from "@/lib/server/notifications";
+import { generateOccurrences } from "@/lib/server/recurring";
 
 /**
  * La coquille est statique (prérendue). La session est lue sous <Suspense> :
@@ -34,6 +37,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
     >
       <Suspense fallback={<ContentSkeleton />}>
         <AuthGate>{children}</AuthGate>
+      </Suspense>
+      <Suspense fallback={null}>
+        <PendingBadge />
       </Suspense>
     </AppShell>
   );
@@ -65,6 +71,15 @@ async function BudgetAlertBadge() {
       <span className="sr-only"> alerte{alerts.length > 1 ? "s" : ""} de budget</span>
     </span>
   );
+}
+
+/** Icon badge: occurrences still to validate (ADR-048). */
+async function PendingBadge() {
+  const user = await requireUser();
+  const today = toParisDateString(new Date());
+  // Same count as the morning digest: occurrences are generated lazily, create the due ones.
+  await generateOccurrences(user.id, today);
+  return <AppBadge count={await pendingCount(user.id, today)} />;
 }
 
 function ContentSkeleton() {

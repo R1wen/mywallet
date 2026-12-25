@@ -250,3 +250,14 @@ Format court : contexte, décision, conséquences. Une décision remplacée est 
 
 - Décision (validée) : logo hexagonal vert (`assets/brand/logo.png`, 1024 px, fond transparent). Seule exception à la charte : dégradé et vert de marque autorisés pour le logo, nulle part ailleurs.
 - Favicon et icônes 192/512 issus de favicon.io ; icône Apple, icône « maskable » (zone sûre, fond `#0C0D0F`) et marque de l'interface (`logo-48.png`, `<LogoMark>`) générées par `scripts/icons.ts`.
+
+## ADR-048 — Notifications push (résumé du matin)
+
+- Décision (validée) : Web Push standard (VAPID, bibliothèque `web-push`), gratuit, sans service tiers ; fonctionne sur iPhone depuis l'icône de l'écran d'accueil (iOS 16.4+), sur Android et sur ordinateur.
+- Un seul résumé par jour vers 7 h (Paris) : libellés des échéances du lendemain et nombre d'échéances à valider (prévues, date passée), rappelées chaque matin tant qu'elles ne sont ni validées ni ignorées. Aucun montant (écran verrouillé public). Rien n'est envoyé un jour sans événement. Pastille de l'icône = nombre à valider.
+- Vercel Hobby : cron une fois par jour, déclenché dans l'heure. Deux crons (5 h et 6 h UTC) sur `/api/cron/daily-digest` ; seule l'exécution qui tombe à 7 h à Paris envoie (heure d'été et d'hiver). `digest_log` (utilisateur, jour) est réservé avant l'envoi : jamais deux résumés le même jour.
+- Le serveur envoie vers l'URL fournie par le navigateur : seuls les services officiels (Apple, Google, Mozilla, Microsoft) sont acceptés. Un appareil que le service ne connaît plus (404/410) est supprimé. Un même navigateur réabonné par un autre compte passe à ce compte (l'endpoint est unique).
+- Limites (revue sécurité) : 10 appareils par utilisateur (les plus anciens sont retirés), appareil supprimé après 5 échecs d'envoi consécutifs, un test toutes les 30 s, envois en parallèle avec 5 s de délai, journal d'envoi gardé 7 jours. La déconnexion désabonne le navigateur (appareil partagé).
+- Les libellés des échéances apparaissent sur l'écran verrouillé (indiqué dans les réglages) ; décocher « Échéances du lendemain » les retire.
+- Variables VAPID incomplètes = notifications désactivées, sans erreur : la clé privée peut être de type « Secret » (absente au build CI).
+- Tables (migration 0008) : `push_subscriptions`, `notification_prefs`, `digest_log`. L'export complet omet l'endpoint et les clés.
