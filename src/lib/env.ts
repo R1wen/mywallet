@@ -15,6 +15,20 @@ const serverSchema = z
     GEMINI_MODEL: z.string().min(1).default("gemini-flash-latest"),
     // Daily purge of deleted accounts (ADR-043): Vercel Cron sends it as a bearer token.
     CRON_SECRET: z.string().min(16).optional(),
+    // Web Push (ADR-048): VAPID key pair (base64url, `pnpm dlx web-push generate-vapid-keys`)
+    // and contact URL. All three unset = notifications unavailable.
+    VAPID_PUBLIC_KEY: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{80,100}$/, "clé publique VAPID (base64url) attendue")
+      .optional(),
+    VAPID_PRIVATE_KEY: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{40,50}$/, "clé privée VAPID (base64url) attendue")
+      .optional(),
+    VAPID_SUBJECT: z
+      .string()
+      .regex(/^(https:\/\/|mailto:)\S+$/, "https://… ou mailto:… attendu")
+      .optional(),
   })
   .superRefine((env, ctx) => {
     // En production Vercel, l'URL publique doit être fournie explicitement et en HTTPS :
@@ -24,6 +38,14 @@ const serverSchema = z
         code: "custom",
         path: ["BETTER_AUTH_URL"],
         message: "obligatoire et en https:// en production",
+      });
+    }
+    const vapid = [env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, env.VAPID_SUBJECT];
+    if (vapid.some(Boolean) && !vapid.every(Boolean)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["VAPID_PUBLIC_KEY"],
+        message: "VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY et VAPID_SUBJECT vont ensemble",
       });
     }
   })

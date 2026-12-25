@@ -42,6 +42,8 @@ const PARTS = [
   "preglages_import",
   "reglages_import",
   "abonnements_ignores",
+  "preferences_notifications",
+  "appareils_notifications",
 ] as const;
 
 function download(data: Uint8Array | string, filename: string, type: string) {

@@ -40,6 +40,21 @@ describe("parseServerEnv", () => {
     expect(() => parseServerEnv({ ...base, DATABASE_URL: "" })).toThrow(/DATABASE_URL/);
   });
 
+  it("accepts the three VAPID variables together, never only some of them", () => {
+    const vapid = {
+      VAPID_PUBLIC_KEY: "B".repeat(87),
+      VAPID_PRIVATE_KEY: "p".repeat(43),
+      VAPID_SUBJECT: "https://mywallet.example",
+    };
+    expect(parseServerEnv({ ...base, ...vapid }).VAPID_SUBJECT).toBe("https://mywallet.example");
+    expect(() => parseServerEnv({ ...base, VAPID_PUBLIC_KEY: vapid.VAPID_PUBLIC_KEY })).toThrow(
+      /vont ensemble/,
+    );
+    expect(() => parseServerEnv({ ...base, ...vapid, VAPID_PRIVATE_KEY: "[SENSITIVE]" })).toThrow(
+      /VAPID_PRIVATE_KEY/,
+    );
+  });
+
   it("rejects a short secret and lists the faulty variables", () => {
     expect(() => parseServerEnv({ ...base, BETTER_AUTH_SECRET: "court" })).toThrow(
       /BETTER_AUTH_SECRET/,
