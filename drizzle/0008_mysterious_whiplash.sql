@@ -21,6 +21,7 @@ CREATE TABLE "push_subscriptions" (
 	"auth" text NOT NULL,
 	"device" text NOT NULL,
 	"last_success_at" timestamp with time zone,
+	"failure_count" integer DEFAULT 0 NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "push_subscriptions_endpoint_key" UNIQUE("endpoint"),

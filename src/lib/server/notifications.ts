@@ -1,5 +1,6 @@
 import "server-only";
-import { and, asc, count, eq, lt, notExists, sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { and, asc, count, desc, eq, lt, notExists, notInArray, sql } from "drizzle-orm";
 import webpush from "web-push";
 import { db as defaultDb, type Db } from "@/lib/db/client";
 import {
@@ -7,6 +8,7 @@ import {
   digestLog,
   notificationPrefs,
   pushSubscriptions,
+  rateLimit,
   recurringOccurrences,
   recurringRules,
 } from "@/lib/db/schema";
@@ -24,6 +26,12 @@ import { fail, ok, type Result } from "./result";
  * Payloads are encrypted by Web Push; they never contain an amount.
  */
 
+/** Devices kept per user; consecutive failures before a device is dropped. */
+export const MAX_DEVICES = 10;
+const MAX_FAILURES = 5;
+/** One test notification per user per window. */
+const TEST_WINDOW_MS = 30_000;
+
 export type PushPayload = { title: string; body: string; badge: number; url: string; tag: string };
 
 /** Sends one payload; resolves with the push service status, rejects on network errors. */
@@ -32,8 +40,12 @@ export type PushSender = (
   payload: string,
 ) => Promise<{ statusCode: number }>;
 
+/** Public key for the browser, or null when push is not fully configured (all three VAPID vars). */
 export function pushPublicKey(): string | null {
-  return serverEnv().VAPID_PUBLIC_KEY ?? null;
+  const env = serverEnv();
+  return env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT
+    ? env.VAPID_PUBLIC_KEY
+    : null;
 }
 
 const webPushSender: PushSender = async (subscription, payload) => {
@@ -50,7 +62,7 @@ const webPushSender: PushSender = async (subscription, payload) => {
       },
       TTL: 12 * 60 * 60,
       urgency: "normal",
-      timeout: 10_000,
+      timeout: 5_000,
     });
     return { statusCode: res.statusCode };
   } catch (e) {
@@ -94,15 +106,28 @@ export async function subscribe(
     auth: input.keys.auth,
     device: describeDevice(userAgent),
   };
-  const [row] = await db
-    .insert(pushSubscriptions)
-    .values(values)
-    .onConflictDoUpdate({
-      target: pushSubscriptions.endpoint,
-      set: { ...values, lastSuccessAt: null },
-    })
-    .returning({ id: pushSubscriptions.id });
-  return row ? ok({ id: row.id }) : fail("Appareil non enregistré.");
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(pushSubscriptions)
+      .values(values)
+      .onConflictDoUpdate({
+        target: pushSubscriptions.endpoint,
+        set: { ...values, lastSuccessAt: null, failureCount: 0 },
+      })
+      .returning({ id: pushSubscriptions.id });
+    if (!row) return fail("Appareil non enregistré.");
+    // At most MAX_DEVICES per user: the oldest ones make room for the new one.
+    const keep = tx
+      .select({ id: pushSubscriptions.id })
+      .from(pushSubscriptions)
+      .where(eq(pushSubscriptions.userId, userId))
+      .orderBy(desc(pushSubscriptions.updatedAt), desc(pushSubscriptions.id))
+      .limit(MAX_DEVICES);
+    await tx
+      .delete(pushSubscriptions)
+      .where(and(eq(pushSubscriptions.userId, userId), notInArray(pushSubscriptions.id, keep)));
+    return ok({ id: row.id });
+  });
 }
 
 /** Removes a device of this user, by id (settings list) or by endpoint (this browser). */
@@ -208,40 +233,68 @@ export async function sendToUser(
     .where(eq(pushSubscriptions.userId, userId));
   const report: SendReport = { sent: 0, removed: 0, failed: 0 };
   const body = JSON.stringify(payload);
-  for (const d of devices) {
-    const where = and(eq(pushSubscriptions.userId, userId), eq(pushSubscriptions.id, d.id));
-    try {
-      const { statusCode } = await send(
-        { endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } },
-        body,
-      );
+  // At most MAX_DEVICES per user: sent in parallel, each bounded by the sender's timeout.
+  await Promise.all(
+    devices.map(async (d) => {
+      const where = and(eq(pushSubscriptions.userId, userId), eq(pushSubscriptions.id, d.id));
+      let statusCode = 0;
+      try {
+        ({ statusCode } = await send(
+          { endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } },
+          body,
+        ));
+      } catch {
+        statusCode = 0;
+      }
       if (statusCode >= 200 && statusCode < 300) {
         report.sent += 1;
-        await db.update(pushSubscriptions).set({ lastSuccessAt: new Date() }).where(where);
-      } else if (statusCode === 404 || statusCode === 410) {
+        await db
+          .update(pushSubscriptions)
+          .set({ lastSuccessAt: new Date(), failureCount: 0 })
+          .where(where);
+      } else if (statusCode === 404 || statusCode === 410 || d.failureCount + 1 >= MAX_FAILURES) {
+        // Unknown to the push service, or failing every time: the device is dropped.
         report.removed += 1;
         await db.delete(pushSubscriptions).where(where);
       } else {
         report.failed += 1;
+        await db
+          .update(pushSubscriptions)
+          .set({ failureCount: sql`${pushSubscriptions.failureCount} + 1` })
+          .where(where);
       }
-    } catch {
-      report.failed += 1;
-    }
-  }
+    }),
+  );
   return report;
+}
+
+/** True when this user already asked for a test in the last TEST_WINDOW_MS. */
+async function testThrottled(userId: string, now: Date, db: Db): Promise<boolean> {
+  const key = `push-test:${userId}`;
+  const [row] = await db.select().from(rateLimit).where(eq(rateLimit.key, key));
+  if (row && now.getTime() - row.lastRequest < TEST_WINDOW_MS) return true;
+  await db
+    .insert(rateLimit)
+    .values({ id: randomUUID(), key, count: 1, lastRequest: now.getTime() })
+    .onConflictDoUpdate({ target: rateLimit.key, set: { count: 1, lastRequest: now.getTime() } });
+  return false;
 }
 
 export async function sendTestNotification(
   userId: string,
   db: Db = defaultDb,
   send: PushSender = webPushSender,
+  now: Date = new Date(),
 ): Promise<Result<SendReport>> {
+  if (await testThrottled(userId, now, db)) {
+    return fail("Patientez quelques secondes avant un nouvel essai.");
+  }
   const report = await sendToUser(
     userId,
     {
       title: "myWallet",
       body: "Notifications activées. Le résumé arrive chaque matin vers 7 h.",
-      badge: await pendingCount(userId, toParisDateString(new Date()), db),
+      badge: await pendingCount(userId, toParisDateString(now), db),
       url: "/reglages",
       tag: "test",
     },
@@ -270,6 +323,8 @@ export async function runDailyDigest(
   if (!isDigestTime(now)) return { skipped: true };
   const today = toParisDateString(now);
   const tomorrow = addDaysIso(today, 1);
+  // The log only has to cover the cron's double call: a week is plenty.
+  await db.delete(digestLog).where(lt(digestLog.day, addDaysIso(today, -7)));
   const users = await db
     .selectDistinct({ userId: pushSubscriptions.userId })
     .from(pushSubscriptions)

@@ -1,5 +1,5 @@
 {
-  "id": "83a80d6c-0028-4d84-b0b9-aaf4d45e6abb",
+  "id": "bed3d8fa-361d-4cc8-b178-1e1ae1873663",
   "prevId": "76cf9b6e-9287-42ee-82f0-f2d03da95d6b",
   "version": "7",
   "dialect": "postgresql",
@@ -3982,6 +3982,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "failure_count": {
+          "name": "failure_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         },
         "created_at": {
           "name": "created_at",

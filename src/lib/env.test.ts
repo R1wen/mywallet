@@ -40,18 +40,22 @@ describe("parseServerEnv", () => {
     expect(() => parseServerEnv({ ...base, DATABASE_URL: "" })).toThrow(/DATABASE_URL/);
   });
 
-  it("accepts the three VAPID variables together, never only some of them", () => {
+  it("validates the VAPID variables, a missing one only turns notifications off", () => {
     const vapid = {
       VAPID_PUBLIC_KEY: "B".repeat(87),
       VAPID_PRIVATE_KEY: "p".repeat(43),
       VAPID_SUBJECT: "https://mywallet.example",
     };
     expect(parseServerEnv({ ...base, ...vapid }).VAPID_SUBJECT).toBe("https://mywallet.example");
-    expect(() => parseServerEnv({ ...base, VAPID_PUBLIC_KEY: vapid.VAPID_PUBLIC_KEY })).toThrow(
-      /vont ensemble/,
-    );
+    // Build in CI: the "Secret" private key is absent.
+    expect(
+      parseServerEnv({ ...base, ...vapid, VAPID_PRIVATE_KEY: undefined }).VAPID_PRIVATE_KEY,
+    ).toBeUndefined();
     expect(() => parseServerEnv({ ...base, ...vapid, VAPID_PRIVATE_KEY: "[SENSITIVE]" })).toThrow(
       /VAPID_PRIVATE_KEY/,
+    );
+    expect(() => parseServerEnv({ ...base, ...vapid, VAPID_SUBJECT: "http://x" })).toThrow(
+      /VAPID_SUBJECT/,
     );
   });
 

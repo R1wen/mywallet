@@ -5,6 +5,8 @@ import { pushPublicKey, runDailyDigest } from "@/lib/server/notifications";
  * Morning digest (ADR-048). Vercel Cron calls it at 5 h and 6 h UTC; only the call that
  * falls at 7 h in Paris sends (summer and winter time). Logs counts only.
  */
+export const maxDuration = 60;
+
 export async function GET(req: Request) {
   const refused = refuseCron(req);
   if (refused) return refused;

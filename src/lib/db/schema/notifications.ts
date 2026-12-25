@@ -2,6 +2,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  integer,
   check,
   date,
   index,
@@ -29,6 +30,8 @@ export const pushSubscriptions = pgTable(
     /** Short name from the user agent ("iPhone", "Windows"…), shown in the settings. */
     device: text().notNull(),
     lastSuccessAt: timestamp({ withTimezone: true }),
+    /** Consecutive failed sends; the device is removed after a few (ADR-048). */
+    failureCount: integer().notNull().default(0),
     ...timestamps,
   },
   (t) => [

@@ -116,6 +116,7 @@ jobs:
           pnpm dlx vercel@65.16.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
           # Les variables « Secret » arrivent avec la valeur "[SENSITIVE]" : on les retire pour
           # qu'elles soient absentes au build. Les fonctions reçoivent la vraie valeur à l'exécution.
+          test -f .vercel/.env.production.local || { echo "::error::vercel pull n'a pas écrit .vercel/.env.production.local"; exit 1; }
           sed -i '/^[A-Za-z0-9_]*="\?\[SENSITIVE\]"\?$/d' .vercel/.env.production.local
           pnpm dlx vercel@65.16.0 build --prod --token="$VERCEL_TOKEN"
           url=$(pnpm dlx vercel@65.16.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN")

@@ -12,9 +12,11 @@ import { listAccountsWithBalance } from "@/lib/server/accounts";
 import {
   getNotificationPrefs,
   listDevices,
+  MAX_DEVICES,
   pendingCount,
   removeDevice,
   runDailyDigest,
+  sendTestNotification,
   sendToUser,
   setNotificationPrefs,
   subscribe,
@@ -107,6 +109,47 @@ describe("sending", () => {
     expect(devices).toHaveLength(1);
     expect(devices[0]?.lastSuccessAt).toBeInstanceOf(Date);
     await removeDevice(A, { endpoint: alive.endpoint });
+  });
+});
+
+describe("limits", () => {
+  it("keeps the 10 most recent devices of a user", async () => {
+    for (let i = 0; i < MAX_DEVICES + 2; i += 1) await subscribe(B, sub(), IPHONE);
+    expect(await listDevices(B)).toHaveLength(MAX_DEVICES);
+    expect(await listDevices(A)).toEqual([]);
+    await db.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, B));
+  });
+
+  it("drops a device after 5 failed sends in a row, a success resets the count", async () => {
+    const s = sub();
+    await subscribe(A, s, IPHONE);
+    const payload = { title: "myWallet", body: "Test", badge: 0, url: "/", tag: "test" };
+    const failing = fakeSender(() => 500);
+    for (let i = 0; i < 3; i += 1) await sendToUser(A, payload, db, failing.send);
+    await sendToUser(A, payload, db, fakeSender(() => 201).send);
+    for (let i = 0; i < 4; i += 1) await sendToUser(A, payload, db, failing.send);
+    expect(await listDevices(A)).toHaveLength(1);
+    expect(await sendToUser(A, payload, db, failing.send)).toEqual({
+      sent: 0,
+      removed: 1,
+      failed: 0,
+    });
+    expect(await listDevices(A)).toEqual([]);
+  });
+
+  it("allows one test notification every 30 seconds", async () => {
+    await subscribe(A, sub(), IPHONE);
+    const { send } = fakeSender();
+    const t0 = new Date("2026-12-26T10:00:00Z");
+    expect((await sendTestNotification(A, db, send, t0)).ok).toBe(true);
+    expect(await sendTestNotification(A, db, send, new Date(t0.getTime() + 10_000))).toEqual({
+      ok: false,
+      error: "Patientez quelques secondes avant un nouvel essai.",
+    });
+    expect((await sendTestNotification(A, db, send, new Date(t0.getTime() + 31_000))).ok).toBe(
+      true,
+    );
+    await db.delete(pushSubscriptions).where(eq(pushSubscriptions.userId, A));
   });
 });
 

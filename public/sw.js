@@ -30,7 +30,8 @@ self.addEventListener("push", (event) => {
   } catch {
     data = {};
   }
-  const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/";
+  // Chemin interne uniquement ("//site" ou "/\site" mèneraient ailleurs).
+  const url = typeof data.url === "string" && /^\/(?![/\\])/.test(data.url) ? data.url : "/";
   const badge = Number.isInteger(data.badge) && data.badge >= 0 ? data.badge : null;
   const tasks = [
     self.registration.showNotification(typeof data.title === "string" ? data.title : "myWallet", {
@@ -54,7 +55,8 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url ?? "/", self.location.origin);
+  let url = new URL(event.notification.data?.url ?? "/", self.location.origin);
+  if (url.origin !== self.location.origin) url = new URL("/", self.location.origin);
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       const open = list.find((c) => new URL(c.url).origin === url.origin);

@@ -16,7 +16,7 @@ const serverSchema = z
     // Daily purge of deleted accounts (ADR-043): Vercel Cron sends it as a bearer token.
     CRON_SECRET: z.string().min(16).optional(),
     // Web Push (ADR-048): VAPID key pair (base64url, `pnpm dlx web-push generate-vapid-keys`)
-    // and contact URL. All three unset = notifications unavailable.
+    // and contact URL. Notifications are available only when all three are set.
     VAPID_PUBLIC_KEY: z
       .string()
       .regex(/^[A-Za-z0-9_-]{80,100}$/, "clé publique VAPID (base64url) attendue")
@@ -40,14 +40,8 @@ const serverSchema = z
         message: "obligatoire et en https:// en production",
       });
     }
-    const vapid = [env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, env.VAPID_SUBJECT];
-    if (vapid.some(Boolean) && !vapid.every(Boolean)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["VAPID_PUBLIC_KEY"],
-        message: "VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY et VAPID_SUBJECT vont ensemble",
-      });
-    }
+    // VAPID keys incomplete = notifications off (not an error): a "Secret" private key is
+    // absent during the CI build and only present at runtime.
   })
   .transform((env) => ({
     ...env,
