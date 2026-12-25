@@ -6,3 +6,4 @@ export * from "./planning";
 export * from "./jobs";
 export * from "./logos";
 export * from "./account";
+export * from "./notifications";
