@@ -173,7 +173,7 @@ describe("recurringRuleInputSchema", () => {
     [{ interval: "0" }, "Intervalle invalide."],
     [{ label: "", merchantName: "" }, "Saisissez un libellé."],
     [{ kind: "transfer", toAccountId: B, label: "" }, "Saisissez un libellé."],
-    [{ kind: "transfer", label: "Épargne", toAccountId: "" }, "Choisissez le compte d'épargne."],
+    [{ kind: "transfer", label: "Épargne", toAccountId: "" }, "Choisissez le compte crédité."],
     [{ kind: "transfer", label: "Épargne", toAccountId: A }, "Choisissez deux comptes différents."],
     [{ endOn: "2026-11-01" }, "La fin précède le début."],
     [{ startOn: "2026-02-30" }, "Date invalide."],

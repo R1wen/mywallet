@@ -59,20 +59,33 @@ describe("RuleForm", () => {
     );
   });
 
-  it("asks for the savings account of a saving and shows server errors", async () => {
+  it("filters the amount and shows the real first due date of a future rule", async () => {
+    render(<RuleForm data={data} rule={null} onDone={vi.fn()} />);
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText("Montant"), "1a2.5€6");
+    expect(screen.getByLabelText("Montant")).toHaveValue("12,56");
+
+    await user.selectOptions(screen.getByLabelText("Le jour"), "8");
+    await user.clear(screen.getByLabelText("À partir du"));
+    await user.type(screen.getByLabelText("À partir du"), "2099-01-08");
+    expect(screen.getByText(/Première échéance : jeudi 8 janvier 2099\./)).toBeInTheDocument();
+  });
+
+  it("asks for the credited account of a transfer and shows server errors", async () => {
     saveRule.mockResolvedValue({ ok: false, error: "Compte introuvable." });
     render(<RuleForm data={data} rule={null} onDone={vi.fn()} />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("radio", { name: "Épargne" }));
+    await user.click(screen.getByRole("radio", { name: "Virement" }));
     expect(screen.queryByLabelText("Magasin ou organisme")).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Montant"), "200");
     await user.type(screen.getByLabelText("Libellé"), "Épargne");
     await user.click(screen.getByRole("button", { name: "Ajouter" }));
-    expect(await screen.findByText("Choisissez le compte d'épargne.")).toBeInTheDocument();
+    expect(await screen.findByText("Choisissez le compte crédité.")).toBeInTheDocument();
     expect(saveRule).not.toHaveBeenCalled();
 
-    await user.selectOptions(screen.getByLabelText("Compte d'épargne"), LIVRET);
+    await user.selectOptions(screen.getByLabelText("Compte crédité"), LIVRET);
     await user.click(screen.getByRole("button", { name: "Ajouter" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Compte introuvable.");
   });
@@ -101,7 +114,7 @@ describe("RuleForm", () => {
     );
     const user = userEvent.setup();
     expect(screen.getByLabelText("Montant")).toHaveValue("14,99");
-    expect(screen.getByRole("radio", { name: "Épargne" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "Virement" })).toBeDisabled();
     await user.selectOptions(screen.getByLabelText("Fréquence"), "weekly");
     expect(screen.queryByLabelText("Le jour")).not.toBeInTheDocument();
     expect(screen.getByText(/^Toutes les semaines, le jeudi/)).toBeInTheDocument();

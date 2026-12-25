@@ -48,6 +48,32 @@ export function formatCents(
 const THOUSANDS_GROUPS = /^\d{1,3}(?:[.,]\d{3})+$/;
 
 /**
+ * Filters an amount field while typing: digits and a single decimal comma (2 decimals max),
+ * plus a leading minus when negatives are allowed. A dot is read as the decimal comma; when
+ * both appear (pasted "1.234,56"), the last one is the decimal separator.
+ */
+export function sanitizeAmountInput(raw: string, opts: { allowNegative?: boolean } = {}): string {
+  const negative = opts.allowNegative === true && /^\s*[-−]/.test(raw);
+  const decimalIdx =
+    raw.includes(",") && raw.includes(".")
+      ? Math.max(raw.lastIndexOf(","), raw.lastIndexOf("."))
+      : raw.search(/[.,]/);
+  let out = "";
+  let decimals = -1;
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i]!;
+    if (i === decimalIdx) {
+      out += ",";
+      decimals = 0;
+    } else if (ch >= "0" && ch <= "9" && decimals < 2) {
+      out += ch;
+      if (decimals >= 0) decimals += 1;
+    }
+  }
+  return (negative ? "-" : "") + out;
+}
+
+/**
  * Parses a user-typed amount into cents. Accepts French and English notations.
  * Comma is a decimal separator (max 2 decimals); a lone dot followed by exactly
  * 3 digits is a thousands separator ("1.234" = 1 234). Returns null if invalid.

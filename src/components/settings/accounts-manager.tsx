@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -176,9 +177,9 @@ function AccountForm({
           hint="Solde du compte avant le premier mouvement saisi (négatif accepté)."
         >
           {({ id, describedBy, invalid }) => (
-            <Input
+            <AmountInput
+              allowNegative
               id={id}
-              inputMode="decimal"
               placeholder="0,00"
               className="font-mono tabular-nums"
               aria-invalid={invalid}

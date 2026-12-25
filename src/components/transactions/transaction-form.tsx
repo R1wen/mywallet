@@ -5,6 +5,7 @@ import { Users } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { showSaveFeedback } from "@/components/budgets/save-feedback";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
@@ -189,11 +190,9 @@ export function TransactionForm({
           <Field label="Montant" error={errors.amount?.message}>
             {({ id, describedBy, invalid }) => (
               <div className="relative">
-                <Input
+                <AmountInput
                   id={id}
                   autoFocus
-                  inputMode="decimal"
-                  autoComplete="off"
                   placeholder="0,00"
                   aria-invalid={invalid}
                   aria-describedby={describedBy}

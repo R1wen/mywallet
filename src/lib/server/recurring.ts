@@ -306,7 +306,7 @@ export async function updateRule(
         .for("update");
       if (!current) return fail(NOT_FOUND);
       if ((current.kind === "transfer") !== (input.kind === "transfer")) {
-        return fail("Une épargne ne peut pas changer de type : supprimez-la puis recréez-la.");
+        return fail("Un virement ne peut pas changer de type : supprimez-le puis recréez-le.");
       }
       const refError = await checkRuleReferences(userId, input, tx);
       if (refError) return fail(refError);

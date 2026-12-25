@@ -9,7 +9,7 @@ export type RecurringRuleKind = (typeof RECURRING_RULE_KINDS)[number];
 export const RECURRING_KIND_LABELS: Record<RecurringRuleKind, string> = {
   expense: "Charge",
   income: "Revenu",
-  transfer: "Épargne",
+  transfer: "Virement",
 };
 
 export const FREQUENCY_LABELS = {
@@ -42,7 +42,7 @@ function parseMagnitude(raw: string, ctx: z.RefinementCtx): number | null {
 
 /**
  * Recurring rule form (React Hook Form + server action). Amount typed as positive text,
- * stored signed: charges and savings are debits (< 0), income is a credit (> 0).
+ * stored signed: charges and transfers are debits (< 0), income is a credit (> 0).
  */
 export const recurringRuleInputSchema = z
   .object({
@@ -70,7 +70,7 @@ export const recurringRuleInputSchema = z
   .transform((v, ctx) => {
     const cents = parseMagnitude(v.amount, ctx);
     if (cents === null) return z.NEVER;
-    // Une épargne n'a pas de magasin : un nom resté dans le champ masqué ne sert pas de libellé.
+    // Un virement n'a pas de magasin : un nom resté dans le champ masqué ne sert pas de libellé.
     const label = v.kind === "transfer" ? v.label : v.label || v.merchantName;
     if (!label) {
       ctx.addIssue({ code: "custom", path: ["label"], message: "Saisissez un libellé." });
@@ -81,7 +81,7 @@ export const recurringRuleInputSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["toAccountId"],
-          message: "Choisissez le compte d'épargne.",
+          message: "Choisissez le compte crédité.",
         });
         return z.NEVER;
       }

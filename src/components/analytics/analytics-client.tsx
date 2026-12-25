@@ -3,6 +3,7 @@
 import { Send } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
@@ -133,8 +134,7 @@ export function Simulator({ baseline }: { baseline: Baseline }) {
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm text-muted">
             Nouvel abonnement par mois
-            <Input
-              inputMode="decimal"
+            <AmountInput
               placeholder="0,00"
               className="text-right font-mono tabular-nums"
               value={added}
@@ -143,8 +143,7 @@ export function Simulator({ baseline }: { baseline: Baseline }) {
           </label>
           <label className="flex flex-col gap-1 text-sm text-muted">
             Abonnement résilié par mois
-            <Input
-              inputMode="decimal"
+            <AmountInput
               placeholder="0,00"
               className="text-right font-mono tabular-nums"
               value={removed}

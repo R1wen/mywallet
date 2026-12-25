@@ -1,22 +1,20 @@
 import { cn } from "@/lib/utils";
 
-/** Marque myWallet : pastille neutre (l'accent est réservé aux entrées, actions et focus). */
+/**
+ * Logo myWallet (ADR-047) : seule exception à la charte (dégradé, vert de marque).
+ * Fichier source : assets/brand/logo.png ; tailles générées par scripts/icons.ts.
+ */
 export function LogoMark({ size = 20, className }: { size?: 20 | 24; className?: string }) {
   return (
-    <span
+    // Petite image statique servie telle quelle : next/image n'apporte rien ici.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/icons/logo-48.png"
+      alt=""
       aria-hidden
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-[5px] border border-border-strong bg-surface-2",
-        size === 24 ? "size-6" : "size-5",
-        className,
-      )}
-    >
-      <span
-        className={cn(
-          "rounded-[1px] border-[1.5px] border-text",
-          size === 24 ? "h-2.5 w-3" : "h-2 w-2.5",
-        )}
-      />
-    </span>
+      width={size}
+      height={size}
+      className={cn("shrink-0", size === 24 ? "size-6" : "size-5", className)}
+    />
   );
 }

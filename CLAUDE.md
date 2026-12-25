@@ -78,7 +78,7 @@ pnpm fixtures:receipts               # régénère les tickets synthétiques (fi
 - Tokens uniquement (`bg`, `surface`, `surface-2`, `border`, `border-strong`, `text`, `muted`, `subtle`, `accent`, `accent-subtle`, `danger`, `warning`). Pas de couleur en dur.
 - Un seul accent : entrées d'argent (`+`), actions primaires, focus. Dépenses en texte neutre (`-`). Rouge = erreurs/dépassements seulement.
 - Créances : en attente `warning`, remboursé `accent`, offert `muted` (`<ClaimBadge>`).
-- Bordures 1 px, aucune ombre, aucun dégradé, aucun glow, pas d'emoji, pas de lorem ipsum.
+- Bordures 1 px, aucune ombre, aucun dégradé, aucun glow, pas d'emoji, pas de lorem ipsum. Seule exception : le logo (`<LogoMark>`, ADR-047).
 - Geist Sans 400/500/600 ; montants via `<Amount>` (Geist Mono tabulaire). Échelle `text-xs..2xl` = 12/13/14/16/20/28/40.
 - Lignes de tableau 44 px, grille 4 px, transitions 120-180 ms opacité/translation, cibles 44 px en tactile (`pointer-coarse:`).
 - `text-subtle` (#5B606A) échoue au contraste AA : réservé au décoratif ou désactivé.
