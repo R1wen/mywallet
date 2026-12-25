@@ -19,6 +19,51 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/*
+ * Notifications (ADR-048). Le serveur envoie { title, body, badge, url, tag }, chiffré par
+ * Web Push ; aucun montant n'y figure. La pastille de l'icône suit le nombre à valider.
+ */
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = {};
+  }
+  const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/";
+  const badge = Number.isInteger(data.badge) && data.badge >= 0 ? data.badge : null;
+  const tasks = [
+    self.registration.showNotification(typeof data.title === "string" ? data.title : "myWallet", {
+      body: typeof data.body === "string" ? data.body : "",
+      tag: typeof data.tag === "string" ? data.tag : "mywallet",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      lang: "fr",
+      data: { url },
+    }),
+  ];
+  if (badge !== null && "setAppBadge" in self.navigator) {
+    tasks.push(
+      (badge > 0 ? self.navigator.setAppBadge(badge) : self.navigator.clearAppBadge()).catch(
+        () => undefined,
+      ),
+    );
+  }
+  event.waitUntil(Promise.all(tasks));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url ?? "/", self.location.origin);
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => new URL(c.url).origin === url.origin);
+      if (open) return open.focus().then((c) => c.navigate(url.href));
+      return self.clients.openWindow(url.href);
+    }),
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   if (event.request.mode !== "navigate") return;
   event.respondWith(

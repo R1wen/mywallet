@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/shell/app-shell";
 import { AccountsManager } from "@/components/settings/accounts-manager";
 import { CategoriesManager } from "@/components/settings/categories-manager";
 import { ImportSettings } from "@/components/settings/import-settings";
+import { NotificationsSettings } from "@/components/settings/notifications-settings";
 import { DataAndAccount } from "@/components/settings/data-account";
 import { RulesManager } from "@/components/settings/rules-manager";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,6 +11,7 @@ import { requireUser } from "@/lib/auth/session";
 import { listAccountsWithBalance } from "@/lib/server/accounts";
 import { listCategories } from "@/lib/server/categories";
 import { getImportSettings } from "@/lib/server/import-settings";
+import { getNotificationPrefs, listDevices, pushPublicKey } from "@/lib/server/notifications";
 import { listRules } from "@/lib/server/rules";
 
 export default function SettingsPage() {
@@ -17,7 +19,7 @@ export default function SettingsPage() {
     <>
       <PageHeader
         title="Réglages"
-        description="Vos comptes, vos catégories et la lecture des tickets."
+        description="Vos comptes, vos catégories, la lecture des tickets et les notifications."
       />
       <Suspense fallback={<SettingsSkeleton />}>
         <Settings />
@@ -28,12 +30,15 @@ export default function SettingsPage() {
 
 async function Settings() {
   const user = await requireUser();
-  const [accounts, categories, importSettings, rules] = await Promise.all([
-    listAccountsWithBalance(user.id),
-    listCategories(user.id),
-    getImportSettings(user.id),
-    listRules(user.id),
-  ]);
+  const [accounts, categories, importSettings, rules, notificationPrefs, devices] =
+    await Promise.all([
+      listAccountsWithBalance(user.id),
+      listCategories(user.id),
+      getImportSettings(user.id),
+      listRules(user.id),
+      getNotificationPrefs(user.id),
+      listDevices(user.id),
+    ]);
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="flex flex-col gap-4">
@@ -51,6 +56,16 @@ async function Settings() {
         <ImportSettings
           structurer={importSettings.structurer}
           available={importSettings.available}
+        />
+        <NotificationsSettings
+          publicKey={pushPublicKey()}
+          prefs={notificationPrefs}
+          devices={devices.map((d) => ({
+            id: d.id,
+            device: d.device,
+            createdAt: d.createdAt.toISOString(),
+            lastSuccessAt: d.lastSuccessAt?.toISOString() ?? null,
+          }))}
         />
         <RulesManager
           rules={rules.map((r) => ({
