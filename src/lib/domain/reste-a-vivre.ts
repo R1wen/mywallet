@@ -2,8 +2,11 @@
  * "Reste à vivre" (ADR-025): money actually available until the end of the month.
  *
  *   reste = balance of spendable accounts (checking, cash)
- *         + planned occurrences of the month not yet validated (charges and savings < 0, income > 0)
+ *         + planned outflows of the month not yet validated (charges and savings < 0)
  *   utilisable aujourd'hui = reste / days left (today included), floored, never negative.
+ *
+ * Expected income (and withdrawals from savings) is reported but not counted (ADR-046): it only
+ * enters the reste once validated, as a real movement in the balance.
  *
  * Only the part of a planned movement that touches a spendable account counts: a saving from
  * the checking account to a savings account lowers it, a transfer between two spendable
@@ -52,7 +55,7 @@ export function computeResteAVivre(input: {
     if (effect < 0) charges += effect;
     else income += effect;
   }
-  const resteCents = input.spendableBalanceCents + charges + income;
+  const resteCents = input.spendableBalanceCents + charges;
   const daysLeft = Math.max(1, daysBetweenInclusive(input.today, input.monthEnd));
   return {
     resteCents,

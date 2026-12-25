@@ -48,7 +48,7 @@ describe("computeResteAVivre", () => {
     monthEnd: "2026-11-30",
   };
 
-  it("subtracts remaining charges and savings, adds expected income", () => {
+  it("subtracts remaining charges and savings, shows expected income without counting it", () => {
     const r = computeResteAVivre({
       ...base,
       planned: [
@@ -58,12 +58,21 @@ describe("computeResteAVivre", () => {
       ],
     });
     expect(r).toEqual({
-      resteCents: 150_000 - 7_840 - 20_000 + 245_000,
+      resteCents: 150_000 - 7_840 - 20_000,
       plannedChargesCents: -27_840,
       plannedIncomeCents: 245_000,
       daysLeft: 15,
-      perDayCents: Math.floor(367_160 / 15),
+      perDayCents: Math.floor(122_160 / 15),
     });
+  });
+
+  it("does not count a planned withdrawal from savings until it is validated", () => {
+    const r = computeResteAVivre({
+      ...base,
+      planned: [{ accountId: "livret", toAccountId: "courant", amountCents: -30_000 }],
+    });
+    expect(r.plannedIncomeCents).toBe(30_000);
+    expect(r.resteCents).toBe(150_000);
   });
 
   it("counts today as a remaining day, including on the last day of the month", () => {

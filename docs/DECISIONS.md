@@ -133,7 +133,7 @@ Format court : contexte, décision, conséquences. Une décision remplacée est 
 
 ## ADR-025 — Reste à vivre
 
-- Décision (validée) : reste à vivre = solde des comptes courants et espèces (hors épargne, carte de crédit et autres, hors comptes archivés) + effet des échéances du mois encore prévues (charges et épargne en moins, revenus en plus, échéances en retard comprises). Utilisable aujourd'hui = reste à vivre ÷ jours restants (aujourd'hui inclus), arrondi au centime inférieur, jamais négatif.
+- Décision (validée) : reste à vivre = solde des comptes courants et espèces (hors épargne, carte de crédit et autres, hors comptes archivés) + effet des échéances du mois encore prévues (charges et épargne en moins, revenus en plus — modifié par ADR-046 : revenus comptés une fois reçus —, échéances en retard comprises). Utilisable aujourd'hui = reste à vivre ÷ jours restants (aujourd'hui inclus), arrondi au centime inférieur, jamais négatif.
 - Un virement prévu ne compte que pour la part qui touche un compte disponible (épargne : en moins ; entre deux comptes disponibles : neutre).
 
 ## ADR-026 — Épargne récurrente = virement
@@ -240,3 +240,8 @@ Format court : contexte, décision, conséquences. Une décision remplacée est 
 
 - Décision : manifeste Next (`app/manifest.ts`), icônes générées depuis la marque (dont « maskable »), raccourcis (ticket, transactions, analyses). Service worker volontairement minimal : il ne met en cache qu'une page hors ligne, jamais de données financières ni de réponses d'API.
 - Reportés : réception de reçus par e-mail (exige un domaine et Cloudflare Email Routing), notifications push.
+
+## ADR-046 — Reste à vivre : revenus comptés une fois reçus
+
+- Décision (validée, remplace la partie « revenus en plus » d'ADR-025) : les revenus prévus (et retraits d'épargne prévus) sont affichés en « Revenus attendus » mais n'entrent dans le reste à vivre et l'utilisable par jour qu'une fois validés, via le solde. Les charges et l'épargne prévues restent déduites. Raison : ne jamais proposer de dépenser de l'argent pas encore arrivé.
+- La projection de fin de mois (Analyses) garde les revenus prévus : c'est une prévision, pas un disponible.

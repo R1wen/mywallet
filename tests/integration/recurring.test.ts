@@ -174,15 +174,15 @@ describe("generation", () => {
 });
 
 describe("reste à vivre", () => {
-  it("is the spendable balance minus remaining charges and savings plus expected income", async () => {
+  it("is the spendable balance minus remaining charges and savings, expected income apart", async () => {
     const r = await getResteAVivre(A, TODAY);
     expect(r).toMatchObject({
       spendableBalanceCents: 150_000, // le Livret A n'est pas compté
       plannedChargesCents: -20_000,
-      plannedIncomeCents: 245_000,
-      resteCents: 375_000,
+      plannedIncomeCents: 245_000, // affiché, compté seulement une fois reçu
+      resteCents: 130_000,
       daysLeft: 15,
-      perDayCents: 25_000,
+      perDayCents: 8_666,
     });
     expect(r.pending).toHaveLength(2);
   });

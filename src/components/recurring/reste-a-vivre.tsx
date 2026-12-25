@@ -19,7 +19,7 @@ export function ResteAVivreStrip({ rav }: { rav: ResteAVivreSummary }) {
       <Figure label="Charges à venir" hint="Prélèvements et épargne prévus">
         <Amount cents={rav.plannedChargesCents} />
       </Figure>
-      <Figure label="Revenus attendus" hint="À recevoir ce mois">
+      <Figure label="Revenus attendus" hint="Comptés une fois reçus">
         <Amount
           cents={rav.plannedIncomeCents}
           variant={rav.plannedIncomeCents ? "flow" : "plain"}
