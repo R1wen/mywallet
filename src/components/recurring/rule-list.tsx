@@ -8,7 +8,7 @@ import { RuleButton } from "./rule-dialog";
 const GROUPS: { kind: RecurringKind; title: string }[] = [
   { kind: "income", title: "Revenus" },
   { kind: "expense", title: "Charges et abonnements" },
-  { kind: "transfer", title: "Épargne" },
+  { kind: "transfer", title: "Virements et épargne" },
 ];
 
 /** Rules grouped by kind; a row opens the rule for editing. */

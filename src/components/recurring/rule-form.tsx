@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import { AmountInput } from "@/components/ui/amount-input";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
@@ -14,9 +15,13 @@ import {
   type RuleDetail,
 } from "@/lib/actions/recurring";
 import { buildCategoryTree } from "@/lib/domain/categories";
-import { toParisDateString } from "@/lib/domain/dates";
+import { formatDateFr, isValidIsoDay, toParisDateString } from "@/lib/domain/dates";
 import { formatCents } from "@/lib/domain/money";
-import { describeRecurrence, RECURRENCE_FREQUENCIES } from "@/lib/domain/recurrence";
+import {
+  describeRecurrence,
+  firstOccurrenceOnOrAfter,
+  RECURRENCE_FREQUENCIES,
+} from "@/lib/domain/recurrence";
 import { cn } from "@/lib/utils";
 import {
   FREQUENCY_LABELS,
@@ -84,10 +89,17 @@ export function RuleForm({
     defaultValues: defaultValues(data, rule),
   });
   const { errors, isSubmitting } = form.formState;
-  const [kind, frequency, interval, dayOfMonth, startOn] = useWatch({
+  const [kind, frequency, interval, dayOfMonth, startOn, endOn] = useWatch({
     control: form.control,
-    name: ["kind", "frequency", "interval", "dayOfMonth", "startOn"],
-  }) as [RecurringRuleKind, (typeof RECURRENCE_FREQUENCIES)[number], string, string, string];
+    name: ["kind", "frequency", "interval", "dayOfMonth", "startOn", "endOn"],
+  }) as [
+    RecurringRuleKind,
+    (typeof RECURRENCE_FREQUENCIES)[number],
+    string,
+    string,
+    string,
+    string,
+  ];
   const isTransfer = kind === "transfer";
   const lockedKinds = isEdit
     ? RECURRING_RULE_KINDS.filter((k) => (k === "transfer") !== (rule.kind === "transfer"))
@@ -99,16 +111,19 @@ export function RuleForm({
 
   const n = Number(interval);
   const day = Number(dayOfMonth);
-  const preview =
-    /^\d{4}-\d{2}-\d{2}$/.test(startOn ?? "") && n >= 1 && n <= 52 && day >= 1 && day <= 31
-      ? describeRecurrence({
+  const spec =
+    isValidIsoDay(startOn ?? "") && n >= 1 && n <= 52 && day >= 1 && day <= 31
+      ? {
           frequency,
           interval: n,
           dayOfMonth: frequency === "weekly" ? null : day,
           startOn,
-          endOn: null,
-        })
+          endOn: isValidIsoDay(endOn ?? "") ? endOn : null,
+        }
       : null;
+  const preview = spec ? describeRecurrence(spec) : null;
+  // Same rule as the server (initialNextRunOn): nothing is generated before today.
+  const firstDue = spec ? firstOccurrenceOnOrAfter(spec, toParisDateString(new Date())) : null;
 
   async function onSubmit() {
     setFormError(null);
@@ -177,11 +192,9 @@ export function RuleForm({
           <Field label="Montant" error={errors.amount?.message}>
             {({ id, describedBy, invalid }) => (
               <div className="relative">
-                <Input
+                <AmountInput
                   id={id}
                   autoFocus
-                  inputMode="decimal"
-                  autoComplete="off"
                   placeholder="0,00"
                   aria-invalid={invalid}
                   aria-describedby={describedBy}
@@ -200,7 +213,7 @@ export function RuleForm({
                 <Input
                   id={id}
                   autoComplete="off"
-                  placeholder="Épargne mensuelle"
+                  placeholder="Épargne, compte joint…"
                   aria-invalid={invalid}
                   aria-describedby={describedBy}
                   {...form.register("label")}
@@ -264,7 +277,7 @@ export function RuleForm({
             )}
           </Field>
           {isTransfer ? (
-            <Field label="Compte d'épargne" error={errors.toAccountId?.message}>
+            <Field label="Compte crédité" error={errors.toAccountId?.message}>
               {({ id, describedBy, invalid }) => (
                 <NativeSelect
                   id={id}
@@ -403,7 +416,11 @@ export function RuleForm({
             {preview ?? "Complétez la fréquence et la date de début."}
             {preview && frequency === "yearly" ? " (mois de la date de début)" : ""}
             {preview && frequency === "weekly" ? " (jour de la date de début)" : ""}
-            {preview && !isEdit ? ". Première échéance à partir d'aujourd'hui." : ""}
+            {preview && !isEdit
+              ? firstDue
+                ? `. Première échéance : ${formatDateFr(firstDue, "long")}.`
+                : ". Aucune échéance à venir."
+              : ""}
           </p>
         </fieldset>
 

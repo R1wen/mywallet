@@ -323,7 +323,7 @@ describe("rule changes", () => {
   it("refuses to turn a saving into a charge", async () => {
     expect(await updateRule(A, saving, rule({}), TODAY)).toEqual({
       ok: false,
-      error: "Une épargne ne peut pas changer de type : supprimez-la puis recréez-la.",
+      error: "Un virement ne peut pas changer de type : supprimez-le puis recréez-le.",
     });
   });
 
