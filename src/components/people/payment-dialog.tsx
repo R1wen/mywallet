@@ -2,6 +2,7 @@
 
 import { HandCoins } from "lucide-react";
 import { useState } from "react";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Amount } from "@/components/ui/amount";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import {
@@ -118,10 +119,8 @@ function PaymentForm({
           <Field label="Montant reçu">
             {({ id }) => (
               <div className="relative">
-                <Input
+                <AmountInput
                   id={id}
-                  inputMode="decimal"
-                  autoComplete="off"
                   className="pr-7 text-right font-mono tabular-nums"
                   value={total}
                   onChange={(e) => changeTotal(e.target.value)}
@@ -182,10 +181,8 @@ function PaymentForm({
                       <Amount cents={c.remainingCents} className="text-muted" />
                     </span>
                   </span>
-                  <Input
+                  <AmountInput
                     aria-label={`Montant pour ${c.label}${c.detail ? `, ${c.detail}` : ""}`}
-                    inputMode="decimal"
-                    autoComplete="off"
                     className="text-right font-mono tabular-nums"
                     value={lines[c.claimId] ?? ""}
                     onChange={(e) => changeLine(c.claimId, e.target.value)}

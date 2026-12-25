@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Archive, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,12 +40,10 @@ type Option = { id: string; name: string };
 
 const typed = centsToInput;
 
-function AmountInput(props: React.ComponentProps<typeof Input>) {
+function EuroInput(props: React.ComponentProps<typeof Input>) {
   return (
     <div className="relative">
-      <Input
-        inputMode="decimal"
-        autoComplete="off"
+      <AmountInput
         placeholder="0,00"
         className="pr-7 text-right font-mono tabular-nums"
         {...props}
@@ -180,7 +179,7 @@ function BudgetForm({
         </Field>
         <Field label="Montant" error={errors.amount?.message}>
           {({ id, describedBy, invalid }) => (
-            <AmountInput
+            <EuroInput
               id={id}
               aria-invalid={invalid}
               aria-describedby={describedBy}
@@ -348,7 +347,7 @@ function GoalForm({
         </Field>
         <Field label="Objectif" error={errors.target?.message}>
           {({ id, describedBy, invalid }) => (
-            <AmountInput
+            <EuroInput
               id={id}
               aria-invalid={invalid}
               aria-describedby={describedBy}
@@ -476,7 +475,7 @@ function ContributionForm({
         </div>
         <Field label="Montant">
           {({ id }) => (
-            <AmountInput
+            <EuroInput
               id={id}
               autoFocus
               value={amount}

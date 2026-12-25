@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { showSaveFeedback } from "@/components/budgets/save-feedback";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
@@ -248,10 +249,8 @@ export function ReviewForm({
         <Field label="Total payé" error={errors.amount?.message} hint={doubtHint(receipt, "total")}>
           {({ id, describedBy, invalid }) => (
             <div className="relative">
-              <Input
+              <AmountInput
                 id={id}
-                inputMode="decimal"
-                autoComplete="off"
                 placeholder="0,00"
                 aria-invalid={invalid}
                 aria-describedby={describedBy}
@@ -406,10 +405,10 @@ export function ReviewForm({
                       className="order-5 text-right font-mono tabular-nums sm:order-none"
                       {...form.register(`items.${index}.quantity`)}
                     />
-                    <Input
+                    <AmountInput
+                      allowNegative
                       aria-label={`Montant de la ligne ${index + 1}`}
                       aria-invalid={Boolean(err?.amount)}
-                      inputMode="decimal"
                       className="order-2 text-right font-mono tabular-nums sm:order-none"
                       {...form.register(`items.${index}.amount`)}
                     />

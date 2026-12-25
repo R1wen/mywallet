@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { createContext, use, useMemo, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { useTransactionDialog } from "@/components/transactions/transaction-dialog";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import {
@@ -133,7 +134,7 @@ function OccurrencePanel({
 
   const kindLabel =
     o.kind === "transfer"
-      ? `Épargne vers ${o.toAccountName ?? "un compte"}`
+      ? `Virement vers ${o.toAccountName ?? "un compte"}`
       : o.kind === "income"
         ? "Revenu"
         : "Charge";
@@ -256,10 +257,8 @@ function OccurrencePanel({
           <Field label="Montant réel" error={errors.amount?.message}>
             {({ id, describedBy, invalid }) => (
               <div className="relative">
-                <Input
+                <AmountInput
                   id={id}
-                  inputMode="decimal"
-                  autoComplete="off"
                   aria-invalid={invalid}
                   aria-describedby={describedBy}
                   className="pr-7 text-right font-mono tabular-nums"

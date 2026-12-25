@@ -4,9 +4,41 @@ import {
   centsToInput,
   formatCents,
   parseAmountToCents,
+  sanitizeAmountInput,
   splitEvenly,
   sumCents,
 } from "./money";
+
+describe("sanitizeAmountInput", () => {
+  it.each([
+    ["12,50", "12,50"],
+    ["12.5", "12,5"],
+    ["abc12e,3x", "12,3"],
+    ["12,345", "12,34"],
+    ["1,2,3", "1,23"],
+    ["1 234,56 €", "1234,56"],
+    ["1.234,56", "1234,56"],
+    ["1,234.56", "1234,56"],
+    [",5", ",5"],
+    ["-12", "12"],
+    ["", ""],
+  ])("keeps only digits and one comma: %j -> %j", (raw, expected) => {
+    expect(sanitizeAmountInput(raw)).toBe(expected);
+  });
+
+  it.each([
+    ["-12,5", "-12,5"],
+    ["−8", "-8"],
+    ["1-2", "12"],
+    ["-", "-"],
+  ])("keeps a leading minus when negatives are allowed: %j -> %j", (raw, expected) => {
+    expect(sanitizeAmountInput(raw, { allowNegative: true })).toBe(expected);
+  });
+
+  it("always produces something parseAmountToCents accepts once complete", () => {
+    expect(parseAmountToCents(sanitizeAmountInput("1.234,56 €"))).toBe(123_456);
+  });
+});
 
 /** Intl uses narrow/no-break spaces; normalize so assertions stay readable. */
 const n = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");
