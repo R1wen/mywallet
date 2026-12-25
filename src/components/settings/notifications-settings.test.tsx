@@ -95,7 +95,7 @@ describe("NotificationsSettings", () => {
     mockPush("granted");
     render(<NotificationsSettings publicKey={KEY} prefs={prefs} devices={[]} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("checkbox", { name: "Échéances à valider" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Échéances à valider" }));
     expect(setNotificationPrefsAction).toHaveBeenCalledWith({ upcoming: true, pending: false });
   });
 });

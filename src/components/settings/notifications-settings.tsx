@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import {
   removeDeviceAction,
@@ -169,14 +170,17 @@ export function NotificationsSettings({
       <CardContent className="flex flex-col gap-4">
         <p className="text-sm text-muted">
           Un résumé chaque matin vers 7 h : les échéances du lendemain et celles à valider. Les
-          montants ne sont jamais affichés.
+          montants ne sont jamais affichés ; les libellés des échéances apparaissent sur
+          l&apos;écran verrouillé.
         </p>
 
         {!publicKey ? (
           <p className="text-sm text-muted">
             Les notifications ne sont pas encore configurées sur ce serveur.
           </p>
-        ) : support.state === "checking" ? null : support.state === "install-ios" ? (
+        ) : support.state === "checking" ? (
+          <Skeleton className="h-9 w-48" />
+        ) : support.state === "install-ios" ? (
           <p className="rounded-sm border border-border px-3 py-2 text-sm">
             Sur iPhone, ajoutez d&apos;abord myWallet à l&apos;écran d&apos;accueil (Partager, puis
             « Sur l&apos;écran d&apos;accueil »), puis ouvrez l&apos;application depuis son icône
@@ -185,7 +189,7 @@ export function NotificationsSettings({
         ) : support.state === "unsupported" ? (
           <p className="text-sm text-muted">Ce navigateur ne gère pas les notifications.</p>
         ) : support.state === "denied" ? (
-          <p className="rounded-sm border border-warning/30 px-3 py-2 text-sm text-warning">
+          <p className="rounded-sm border border-warning/40 px-3 py-2 text-sm text-text">
             Les notifications sont bloquées pour myWallet. Autorisez-les dans les réglages de
             l&apos;appareil (iPhone : Réglages, Notifications, myWallet) ou du navigateur.
           </p>
@@ -207,7 +211,13 @@ export function NotificationsSettings({
           </div>
         )}
 
-        {publicKey && (
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+
+        {publicKey && (support.state === "ready" || devices.length > 0) && (
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 text-sm font-medium text-muted">Contenu du résumé</legend>
             <PrefToggle
@@ -225,10 +235,15 @@ export function NotificationsSettings({
 
         {devices.length > 0 && (
           <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-muted">Appareils abonnés</span>
-            <ul className="flex flex-col divide-y divide-border rounded-sm border border-border">
+            <h3 id="mw-push-devices" className="text-sm font-medium text-muted">
+              Appareils abonnés
+            </h3>
+            <ul
+              aria-labelledby="mw-push-devices"
+              className="flex flex-col divide-y divide-border rounded-sm border border-border"
+            >
               {devices.map((d) => (
-                <li key={d.id} className="flex min-h-11 items-center gap-3 px-3 py-1.5">
+                <li key={d.id} className="flex min-h-11 items-center gap-3 px-3 py-1">
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="text-base">{d.device}</span>
                     <span className="text-xs text-muted">
@@ -249,12 +264,6 @@ export function NotificationsSettings({
             </ul>
           </div>
         )}
-
-        {error && (
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
-        )}
       </CardContent>
     </Card>
   );
@@ -270,12 +279,12 @@ function PrefToggle({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <label className="flex min-h-11 items-center gap-2 text-base">
+    <label className="flex min-h-8 items-center gap-2 text-base pointer-coarse:min-h-11">
       <input
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="accent-[var(--accent)]"
+        className="size-4 accent-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       />
       {label}
     </label>

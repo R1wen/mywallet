@@ -212,7 +212,7 @@ export function DataAndAccount() {
   }
 
   const link =
-    "inline-flex h-8 items-center gap-2 rounded-sm border border-border px-3 text-sm hover:bg-surface-2 pointer-coarse:h-11 [&_svg]:size-4";
+    "inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-sm border border-border px-3 text-sm hover:bg-surface-2 pointer-coarse:h-11 [&_svg]:size-4";
   return (
     <Card>
       <CardHeader>
@@ -223,8 +223,14 @@ export function DataAndAccount() {
           <p className="text-sm text-muted">
             Toutes vos données (tables et fichiers de tickets) dans une archive ZIP.
           </p>
-          <div className="grid gap-2 sm:grid-cols-[auto_auto_auto] sm:justify-start">
-            <Button variant="secondary" size="sm" disabled={progress !== null} onClick={exportAll}>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="whitespace-nowrap"
+              disabled={progress !== null}
+              onClick={exportAll}
+            >
               <Download aria-hidden /> Exporter toutes mes données
             </Button>
             <a className={link} href="/api/export/transactions?format=csv">
