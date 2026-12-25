@@ -126,12 +126,14 @@ Légende : `[ ]` à faire · `[~]` en cours · `[x]` terminé (PR fusionnée, CI
 
 ## Sprint 9 : Notifications push
 
-- [x] Décisions validées : résumé du matin à 7 h (Paris) des échéances du lendemain et des échéances à valider, montants jamais affichés, pastille sur l'icône
-- [ ] Domaine (TDD) : texte du résumé, heure de Paris
-- [ ] Schéma : appareils abonnés, préférences, journal d'envoi ; isolation A/B testée
-- [ ] Serveur : abonnement, envoi Web Push (VAPID), cron quotidien, nettoyage des appareils retirés
-- [ ] UI : Réglages > Notifications, service worker (notification, clic, pastille)
-- [ ] Tests, captures, `ui-reviewer`, `security-reviewer`, `/code-review`, PR, CI verte
+- [x] Décisions validées : résumé du matin à 7 h (Paris) des échéances du lendemain et des échéances à valider, montants jamais affichés, pastille sur l'icône (ADR-048)
+- [x] Domaine (TDD) : texte du résumé, heure de Paris (été/hiver), services d'envoi autorisés, nom d'appareil
+- [x] Schéma : migration 0008 (appareils abonnés, préférences, journal d'envoi) ; isolation A/B testée
+- [x] Serveur : abonnement, envoi Web Push (VAPID), cron quotidien (5 h et 6 h UTC), nettoyage des appareils retirés, limites (10 appareils, 5 échecs, test toutes les 30 s)
+- [x] UI : Réglages > Notifications, service worker (notification, clic, pastille), désabonnement à la déconnexion
+- [x] CD : les variables « Secret » ne cassent plus le build (`[SENSITIVE]` retiré après `vercel pull`)
+- [x] Tests : 768 unitaires, 168 intégration, 38 e2e ; captures (`docs/screens/sprint-9/`), `ui-reviewer`, `security-reviewer` (désabonnement à la déconnexion, limites d'appareils et d'envois), `/code-review` (6 corrections : cron qui continue après un échec, navigateur d'un ancien compte, clic sur un onglet non contrôlé, préférences rapides, rotation de clé, pastille après génération)
+- [ ] PR, CI verte (au « go push » de l'utilisateur)
 - [ ] Vérifier : récapitulatif, STOP
 
 ## Sprint 10 : Administration (demandé au Sprint 9)
