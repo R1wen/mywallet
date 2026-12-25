@@ -1,42 +1,37 @@
 /**
- * App icons (PWA, ADR-045) drawn from the myWallet mark: a neutral rounded tile with a
- * small outlined card, on the app background. Run: pnpm tsx scripts/icons.ts
+ * App icons (PWA, ADR-045, ADR-047) from the official logo `assets/brand/logo.png`
+ * (1024 px, transparent). Run: pnpm tsx scripts/icons.ts
+ *
+ * - apple-touch-icon: iOS fills transparency with black, so the logo sits on the app background.
+ * - icon-maskable-512: logo inside the 80 % safe zone, on the app background.
+ * - logo-48: small mark for the UI (LogoMark, 24 px at 2x).
+ * From favicon.io, not regenerated: src/app/favicon.ico (16/32/48) and the transparent
+ * public/icons/icon-192.png and icon-512.png (manifest, purpose "any").
  */
 import sharp from "sharp";
 
+const SOURCE = "assets/brand/logo.png";
 const BG = "#0C0D0F";
-const TILE = "#1A1C20";
-const BORDER = "#2F333A";
-const INK = "#E8E9EB";
 
-/** `padding` keeps the mark inside the maskable safe zone (80 % circle). */
-function svg(size: number, padding: number): string {
-  const tile = size - padding * 2;
-  const r = tile * 0.22;
-  const cardW = tile * 0.5;
-  const cardH = tile * 0.4;
-  const stroke = Math.max(2, tile * 0.06);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-  <rect width="${size}" height="${size}" fill="${BG}"/>
-  <rect x="${padding}" y="${padding}" width="${tile}" height="${tile}" rx="${r}" fill="${TILE}" stroke="${BORDER}" stroke-width="${Math.max(1, tile * 0.02)}"/>
-  <rect x="${(size - cardW) / 2}" y="${(size - cardH) / 2}" width="${cardW}" height="${cardH}" rx="${tile * 0.04}" fill="none" stroke="${INK}" stroke-width="${stroke}"/>
-</svg>`;
+async function onBackground(size: number, logoSize: number, file: string) {
+  const logo = await sharp(SOURCE).resize(logoSize, logoSize).png().toBuffer();
+  const offset = Math.round((size - logoSize) / 2);
+  await sharp({ create: { width: size, height: size, channels: 4, background: BG } })
+    .composite([{ input: logo, top: offset, left: offset }])
+    .png()
+    .toFile(file);
+  console.log(file);
 }
 
-const outputs = [
-  { file: "icon-192.png", size: 192, padding: 12 },
-  { file: "icon-512.png", size: 512, padding: 32 },
-  { file: "icon-maskable-512.png", size: 512, padding: 96 },
-  { file: "apple-touch-icon.png", size: 180, padding: 10 },
-];
+async function transparent(size: number, file: string) {
+  await sharp(SOURCE).resize(size, size).png({ compressionLevel: 9 }).toFile(file);
+  console.log(file);
+}
 
 async function main() {
-  for (const o of outputs) {
-    await sharp(Buffer.from(svg(o.size, o.padding)))
-      .png()
-      .toFile(`public/icons/${o.file}`);
-    console.log("public/icons/" + o.file);
-  }
+  await transparent(48, "public/icons/logo-48.png");
+  await onBackground(180, 148, "public/icons/apple-touch-icon.png");
+  await onBackground(512, 360, "public/icons/icon-maskable-512.png");
 }
 
 void main();

@@ -245,3 +245,8 @@ Format court : contexte, décision, conséquences. Une décision remplacée est 
 
 - Décision (validée, remplace la partie « revenus en plus » d'ADR-025) : les revenus prévus (et retraits d'épargne prévus) sont affichés en « Revenus attendus » mais n'entrent dans le reste à vivre et l'utilisable par jour qu'une fois validés, via le solde. Les charges et l'épargne prévues restent déduites. Raison : ne jamais proposer de dépenser de l'argent pas encore arrivé.
 - La projection de fin de mois (Analyses) garde les revenus prévus : c'est une prévision, pas un disponible.
+
+## ADR-047 — Logo officiel
+
+- Décision (validée) : logo hexagonal vert (`assets/brand/logo.png`, 1024 px, fond transparent). Seule exception à la charte : dégradé et vert de marque autorisés pour le logo, nulle part ailleurs.
+- Favicon et icônes 192/512 issus de favicon.io ; icône Apple, icône « maskable » (zone sûre, fond `#0C0D0F`) et marque de l'interface (`logo-48.png`, `<LogoMark>`) générées par `scripts/icons.ts`.
